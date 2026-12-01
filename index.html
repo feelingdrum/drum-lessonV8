@@ -1,0 +1,1921 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=4, user-scalable=yes, viewport-fit=cover">
+<title>鼓譜練習器</title>
+<style>
+:root{
+  --bg:#F5F5F7;
+  --fg:#1D1D1F;
+  --fg-secondary:#6E6E73;
+  --fg-tertiary:#86868B;
+  --card:#FFFFFF;
+  --glass:rgba(255,255,255,0.78);
+  --glass-strong:rgba(255,255,255,0.88);
+  --pill-bg:rgba(118,118,128,0.12);
+  --pill-hover:rgba(118,118,128,0.18);
+  --line:rgba(0,0,0,0.08);
+  --line-strong:rgba(0,0,0,0.14);
+  --acc:#FF5500;
+  --acc-hover:#E04B00;
+  --acc-soft:rgba(255,85,0,0.10);
+  --ok:#34C759;
+  --ok-dark:#248A3D;
+  --blue:#007AFF;
+  --blue-soft:rgba(0,122,255,0.12);
+  --shadow-sm:0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
+  --shadow-md:0 8px 24px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-float:0 12px 36px rgba(0,0,0,0.14), 0 2px 8px rgba(0,0,0,0.06);
+  --radius-sm:10px;
+  --radius-md:14px;
+  --radius-lg:18px;
+  --radius-pill:999px;
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Noto Sans TC",system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--fg);
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+
+#app{display:grid;grid-template-columns:272px 1fr;min-height:100vh}
+body.student-mode #app{grid-template-columns:1fr}
+body.student-mode aside{display:none}
+body.student-mode .teacher-only{display:none !important}
+
+/* Sidebar (Teacher Mode) */
+aside{
+  background:var(--glass-strong);
+  backdrop-filter:blur(24px) saturate(180%);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  border-right:1px solid var(--line);
+  padding:18px 14px;
+  overflow-y:auto;
+  max-height:100vh;
+  position:sticky;
+  top:0;
+}
+aside h1{
+  font-size:18px;
+  font-weight:700;
+  letter-spacing:-0.02em;
+  margin:0 0 14px;
+  padding:0 4px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+}
+.badge{
+  font-size:11px;
+  padding:3px 9px;
+  border-radius:var(--radius-pill);
+  background:var(--acc-soft);
+  color:var(--acc);
+  font-weight:600;
+  letter-spacing:0.01em;
+}
+
+input,select,button{
+  font:inherit;
+  border-radius:var(--radius-sm);
+  border:1px solid transparent;
+  outline:none;
+  transition:all .18s cubic-bezier(.22,1,.36,1);
+}
+input[type="text"],input[type="number"],input:not([type]),select{
+  background:var(--pill-bg);
+  color:var(--fg);
+  padding:7px 11px;
+  font-size:13.5px;
+}
+input:focus,select:focus{
+  background:#fff;
+  border-color:rgba(0,122,255,0.45);
+  box-shadow:0 0 0 3px rgba(0,122,255,0.14);
+}
+button{
+  cursor:pointer;
+  background:var(--pill-bg);
+  color:var(--fg);
+  padding:7px 13px;
+  font-size:13.5px;
+  font-weight:500;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+}
+button:hover:not(:disabled){background:var(--pill-hover)}
+button:active:not(:disabled){transform:scale(0.97)}
+button.primary{background:var(--acc);color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(255,85,0,0.28)}
+button.primary:hover:not(:disabled){background:var(--acc-hover)}
+button.success{background:var(--ok-dark);color:#fff;font-weight:600}
+button.success:hover:not(:disabled){background:#1E7533}
+button.ghost{background:transparent;color:var(--fg-secondary);padding:6px 10px}
+button.ghost:hover:not(:disabled){background:var(--pill-bg);color:var(--fg)}
+button.active-pill{background:var(--blue-soft);color:var(--blue);font-weight:600}
+button:disabled{opacity:.42;cursor:not-allowed}
+
+#search{width:100%;margin-bottom:10px;border-radius:var(--radius-pill);padding:8px 14px}
+#list{list-style:none;margin:0;padding:0}
+#list li{
+  padding:9px 12px;
+  border-radius:var(--radius-sm);
+  cursor:pointer;
+  font-size:14px;
+  margin-bottom:3px;
+  color:var(--fg);
+  transition:background .15s ease, color .15s ease;
+}
+#list li:hover{background:var(--pill-bg)}
+#list li.on{background:var(--acc-soft);font-weight:600;color:var(--acc)}
+
+details.side-box{
+  margin-top:16px;
+  font-size:13px;
+  border-top:1px solid var(--line);
+  padding-top:12px;
+}
+details.side-box summary{
+  cursor:pointer;
+  font-weight:600;
+  color:var(--fg);
+  padding:4px;
+  list-style:none;
+}
+details.side-box summary::-webkit-details-marker{display:none}
+details.side-box label{display:block;margin:10px 0 4px;font-size:12px;font-weight:500;color:var(--fg-secondary)}
+details.side-box input{width:100%}
+details.side-box hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+
+/* Main Stage */
+main{
+  padding:14px 18px 18px;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  position:relative;
+}
+body.student-mode main{
+  max-width:1360px;
+  width:100%;
+  margin:0 auto;
+  padding:14px 18px;
+}
+
+#top{display:flex;gap:16px;flex-wrap:wrap;align-items:stretch}
+
+/* Media Card */
+#vwrap{
+  width:min(380px,100%);
+  aspect-ratio:16/9;
+  background:#000;
+  border-radius:var(--radius-lg);
+  overflow:hidden;
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  box-shadow:var(--shadow-md);
+}
+#vwrap iframe{pointer-events:none;width:100%;height:100%}
+
+#countInOverlay{
+  display:none;position:absolute;inset:0;
+  background:rgba(28,28,30,0.74);
+  color:#fff;align-items:center;justify-content:center;flex-direction:column;
+  z-index:10;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  text-align:center;
+}
+#countInOverlay.show{display:flex}
+#countInNum{font-size:54px;font-weight:800;line-height:1;color:#FF9F0A;font-variant-numeric:tabular-nums}
+#countInSub{font-size:13px;color:rgba(255,255,255,0.85);margin-top:6px;font-weight:500}
+
+#audioBox{
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  width:100%;height:100%;padding:18px;color:#F5F5F7;text-align:center;gap:10px;
+  background:radial-gradient(circle at top,#2C2C2E,#1C1C1E);
+}
+#audioBox.show{display:flex}
+#audioProgress{width:100%;accent-color:var(--acc);cursor:pointer;height:4px}
+#audioTime{font-size:12.5px;font-variant-numeric:tabular-nums;color:#AEAEB2}
+
+/* Header & Transport Dock */
+#ctl{display:flex;flex-direction:column;gap:10px;flex:1;min-width:270px;justify-content:center}
+#titleRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#title{
+  font-size:21px;
+  font-weight:700;
+  letter-spacing:-0.025em;
+  color:var(--fg);
+}
+
+/* Primary Unified Control Deck */
+#coreBar{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  align-items:center;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius-lg);
+  padding:8px 12px;
+  box-shadow:var(--shadow-sm);
+}
+
+.transport-group{display:inline-flex;align-items:center;gap:6px}
+#play{
+  border-radius:var(--radius-pill);
+  padding:8px 18px;
+  font-size:14.5px;
+  min-width:94px;
+}
+#stop{
+  border-radius:var(--radius-pill);
+  padding:8px 14px;
+  font-size:13.5px;
+  color:var(--fg-secondary);
+}
+
+.divider-v{width:1px;height:22px;background:var(--line);margin:0 2px}
+
+/* Segmented Speed Pills */
+.seg-speed{
+  display:inline-flex;
+  align-items:center;
+  background:var(--pill-bg);
+  padding:3px;
+  border-radius:var(--radius-pill);
+  gap:2px;
+}
+.seg-speed button{
+  background:transparent;
+  border-radius:var(--radius-pill);
+  padding:4px 9px;
+  font-size:12.5px;
+  font-weight:600;
+  color:var(--fg-secondary);
+  min-height:28px !important;
+  font-variant-numeric:tabular-nums;
+}
+.seg-speed button:hover{color:var(--fg);background:rgba(255,255,255,0.45)}
+.seg-speed button.on{
+  background:#FFFFFF;
+  color:var(--fg);
+  box-shadow:0 1px 3px rgba(0,0,0,0.12);
+}
+
+/* Toggle Chips */
+.chip{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:6px 12px;
+  border-radius:var(--radius-pill);
+  background:var(--pill-bg);
+  color:var(--fg);
+  font-size:13px;
+  font-weight:500;
+  cursor:pointer;
+  user-select:none;
+  border:1px solid transparent;
+  transition:all .16s ease;
+}
+.chip:hover{background:var(--pill-hover)}
+.chip.on{
+  background:var(--blue-soft);
+  color:var(--blue);
+  border-color:rgba(0,122,255,0.22);
+  font-weight:600;
+}
+.chip.on-orange{
+  background:var(--acc-soft);
+  color:var(--acc);
+  border-color:rgba(255,85,0,0.22);
+  font-weight:600;
+}
+.chip input{display:none}
+
+/* Inline Loop Pill Bar (Zero-friction Student Loop) */
+#loopRibbon{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius-md);
+  padding:6px 11px;
+  font-size:13px;
+  box-shadow:var(--shadow-sm);
+}
+#loopRibbon .ribbon-label{
+  color:var(--fg-secondary);
+  font-weight:600;
+  font-size:12.5px;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+#loopRibbon button{
+  padding:4px 10px;
+  font-size:12.5px;
+  border-radius:var(--radius-pill);
+  min-height:28px !important;
+}
+#loopBadge{
+  font-size:12px;
+  padding:3px 10px;
+  border-radius:var(--radius-pill);
+  background:var(--blue-soft);
+  color:var(--blue);
+  font-weight:600;
+  margin-left:auto;
+}
+#loopBadge.empty{
+  background:transparent;
+  color:var(--fg-tertiary);
+  font-weight:400;
+}
+
+/* Status & Error Strip */
+#statusStrip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:18px;padding:0 2px}
+#msg{color:#D70015;font-size:13px;font-weight:500}
+#hint{color:var(--fg-tertiary);font-size:12px}
+
+/* Focus Mode while Playing */
+body.is-playing #titleRow .secondary-actions,
+body.is-playing .non-core-ctl{display:none !important}
+body.is-playing #coreBar{
+  border-color:rgba(255,85,0,0.35);
+  box-shadow:0 4px 20px rgba(255,85,0,0.10);
+}
+
+/* Apple-style Sheet / Popover Drawer for Settings */
+#sheetBackdrop{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.28);
+  backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px);
+  z-index:90;
+  opacity:0;
+  transition:opacity .22s ease;
+}
+#sheetBackdrop.show{display:block;opacity:1}
+
+#settingsSheet{
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-48%) scale(0.96);
+  width:min(540px,92vw);
+  max-height:84vh;
+  overflow-y:auto;
+  background:rgba(245,245,247,0.94);
+  backdrop-filter:blur(28px) saturate(190%);
+  -webkit-backdrop-filter:blur(28px) saturate(190%);
+  border:1px solid rgba(255,255,255,0.7);
+  border-radius:22px;
+  box-shadow:var(--shadow-float);
+  padding:18px;
+  z-index:100;
+  display:none;
+  opacity:0;
+  transition:all .22s cubic-bezier(.22,1,.36,1);
+}
+#settingsSheet.show{
+  display:block;
+  opacity:1;
+  transform:translate(-50%,-50%) scale(1);
+}
+.sheet-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:14px;
+  padding:0 4px;
+}
+.sheet-title{font-size:17px;font-weight:700;letter-spacing:-0.01em}
+.sheet-close{
+  width:30px;height:30px;border-radius:50%;
+  background:var(--pill-bg);color:var(--fg-secondary);
+  font-size:15px;padding:0;min-height:30px !important;
+}
+.sheet-group{
+  background:var(--card);
+  border-radius:var(--radius-md);
+  border:1px solid var(--line);
+  margin-bottom:12px;
+  overflow:hidden;
+}
+.sheet-group-title{
+  font-size:11.5px;
+  font-weight:600;
+  color:var(--fg-secondary);
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+  padding:0 6px 5px;
+}
+.sheet-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:11px 14px;
+  border-bottom:1px solid var(--line);
+  font-size:14px;
+  flex-wrap:wrap;
+}
+.sheet-row:last-child{border-bottom:none}
+.sheet-row-label{font-weight:500;color:var(--fg);display:flex;flex-direction:column}
+.sheet-row-sub{font-size:12px;color:var(--fg-tertiary);font-weight:400}
+.sheet-row-ctl{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* Range Sliders Apple Style */
+input[type="range"]{
+  -webkit-appearance:none;
+  appearance:none;
+  height:5px;
+  background:rgba(118,118,128,0.22);
+  border-radius:999px;
+  padding:0;
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:18px;height:18px;border-radius:50%;
+  background:#fff;
+  box-shadow:0 1px 4px rgba(0,0,0,0.28), 0 0 0 1px rgba(0,0,0,0.06);
+  cursor:pointer;
+}
+
+/* Score Canvas Card */
+#scoreWrap{
+  margin-top:8px;
+  background:#FFFFFF;
+  border:1px solid var(--line);
+  border-radius:var(--radius-lg);
+  height:68vh;
+  overflow:auto;
+  padding:12px;
+  position:relative;
+  box-shadow:var(--shadow-sm);
+  -webkit-overflow-scrolling:touch;
+}
+.at-cursor-bar{background:rgba(255,159,10,0.10)}
+.at-selection div{background:rgba(0,122,255,0.16) !important}
+#score{position:relative;touch-action:pan-y pinch-zoom}
+#customSelLayer{position:absolute;inset:0;pointer-events:none;z-index:2}
+.custom-sel-rect{
+  position:absolute;
+  background:rgba(0,122,255,0.13);
+  border:1.5px solid rgba(0,122,255,0.55);
+  border-radius:6px;
+  box-sizing:border-box;
+}
+.at-cursor-beat{background:var(--acc);width:2.5px;border-radius:2px}
+.at-highlight *{fill:var(--acc) !important;stroke:var(--acc) !important}
+
+/* Pure black second-voice rests */
+#score svg [style*="rgba"],
+#score svg [fill*="rgba"],
+#score svg [fill-opacity]{
+  fill:#111111 !important;fill-opacity:1 !important;opacity:1 !important
+}
+#score svg [stroke*="rgba"],
+#score svg [stroke-opacity]{
+  stroke:#111111 !important;stroke-opacity:1 !important
+}
+
+/* Splitter Handle */
+#splitter{
+  flex:none;position:relative;background:transparent;
+  height:16px;margin:4px 0 0;cursor:row-resize;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+  display:flex;align-items:center;justify-content:center;
+}
+#splitter::after{
+  content:"";width:44px;height:4px;border-radius:999px;
+  background:rgba(0,0,0,0.18);transition:background .15s ease, width .15s ease;
+}
+#splitter:hover::after,#splitter.on::after{background:rgba(0,0,0,0.38);width:64px}
+body.dragging{user-select:none;-webkit-user-select:none}
+
+/* Share Modal */
+dialog{
+  border:none;border-radius:22px;padding:22px;max-width:390px;width:90%;
+  background:rgba(255,255,255,0.95);
+  backdrop-filter:blur(24px);
+  box-shadow:var(--shadow-float);
+  text-align:center;color:var(--fg);
+}
+dialog::backdrop{background:rgba(0,0,0,0.38);backdrop-filter:blur(4px)}
+#qrCanvas{margin:14px auto;display:block;border:10px solid #fff;box-shadow:var(--shadow-md);border-radius:14px}
+#shareUrlBox{width:100%;font-size:12px;background:var(--pill-bg);color:var(--fg);margin-bottom:12px;border-radius:var(--radius-sm)}
+
+/* Touch & Mobile Optimizations */
+@media (max-width:1024px) and (pointer:coarse){
+  button,select,input[type="number"]{min-height:36px}
+  #list li{padding:11px 12px;font-size:15px}
+}
+@media (max-width:800px), (max-height:500px){
+  #app{display:block}
+  aside{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}
+  main, body.student-mode main{height:100vh;height:100dvh;padding:8px 10px;overflow:hidden}
+  #top{display:flex;flex-direction:column;flex-wrap:nowrap;gap:7px;flex:none}
+  #vwrap{width:min(100%,38vh);width:min(100%,38dvh);margin:0 auto;border-radius:14px;flex:none}
+  #ctl{min-width:0;gap:7px;flex:none}
+  #title{font-size:16px}
+  #coreBar{padding:6px 8px;gap:6px;border-radius:14px}
+  #play{padding:7px 14px;font-size:14px;min-width:82px}
+  #stop{padding:7px 11px;font-size:13px}
+  .seg-speed button{padding:4px 7px;font-size:12px}
+  #loopRibbon{padding:5px 8px;gap:5px;border-radius:12px}
+  #scoreWrap{flex:1;min-height:0;height:auto;margin-top:4px;padding:6px;border-radius:14px;touch-action:pan-x pan-y pinch-zoom}
+  #splitter{height:14px;margin:2px 0}
+}
+@media (orientation:landscape) and (max-height:500px){
+  main, body.student-mode main{flex-direction:row;gap:10px}
+  #top{width:38%;flex:none;overflow-y:auto;overflow-x:hidden}
+  #vwrap{width:100%;flex:none}
+  #title{font-size:14px}
+  #scoreWrap{margin-top:0}
+  #splitter{width:16px;height:auto;margin:0;cursor:col-resize;align-self:stretch}
+  #splitter::after{width:4px;height:44px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<aside>
+  <h1><span>🥁 鼓譜練習器</span><span class="badge">老師端</span></h1>
+  <input id="search" placeholder="搜尋歌曲…">
+  <ul id="list"></ul>
+  <details class="side-box">
+    <summary>快速試用 / 製作學生連結 ▾</summary>
+    <p style="font-size:12px;color:#B45309;margin:8px 0">① 使用本機 GP 檔測試，僅供個人預覽，無法生成學生 QR。</p>
+    <label>選擇 GP 檔 *</label><input type="file" id="fileGp" accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.xml">
+    <label>YouTube 網址（選填）</label><input id="urlYt" placeholder="https://youtu.be/...">
+    <label>或 本地 MP3/WAV 音檔（選填）</label><input type="file" id="fileMp3" accept="audio/*">
+    <label>起始位置（秒）</label><input id="offTry" type="number" step="0.01" value="0">
+    <p><button class="primary" id="goTry" style="width:100%">載入測試（本機檔案）</button></p>
+    <hr>
+    <p style="font-size:12px;color:var(--ok-dark);margin:8px 0">② 分享給學生：先將 GP 上傳至網站 songs 資料夾，填寫路徑並載入後點擊「分享給學生」。</p>
+    <label>網站上的 GP 路徑</label><input id="siteGp" placeholder="songs/HandClap.gp">
+    <label>網站上的 MP3/WAV 路徑（選填）</label><input id="siteMp3" placeholder="songs/HandClap.mp3">
+    <p><button class="success" id="goSite" style="width:100%">載入網站 GP（可產生 QR）</button></p>
+  </details>
+</aside>
+
+<main>
+  <div id="top">
+    <div id="vwrap">
+      <div id="yt"></div>
+      <div id="countInOverlay">
+        <div id="countInNum">4</div>
+        <div id="countInSub">預備拍進行中…</div>
+      </div>
+      <div id="audioBox">
+        <div style="font-size:28px">🎧</div>
+        <div id="audioLabel" style="font-size:14px;font-weight:600">音檔播放模式</div>
+        <input type="range" id="audioProgress" min="0" max="100" step="0.1" value="0">
+        <div id="audioTime">00:00 / 00:00</div>
+        <label class="teacher-only" style="font-size:12px;background:rgba(255,255,255,0.14);padding:5px 12px;border-radius:999px;cursor:pointer;margin-top:4px">
+          更換本機音檔 <input type="file" id="inlineMp3" accept="audio/*" hidden>
+        </label>
+      </div>
+    </div>
+
+    <div id="ctl">
+      <div id="titleRow">
+        <div id="title">請選擇練習曲目</div>
+        <div class="teacher-only secondary-actions" style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="previewStudent" title="預覽學生掃碼後的極簡畫面">👁️ 學生視角</button>
+          <button class="success" id="openShare">📲 分享給學生</button>
+        </div>
+      </div>
+
+      <!-- Apple-style Unified Transport & Quick Controls -->
+      <div id="coreBar">
+        <div class="transport-group">
+          <button class="primary" id="play" disabled>▶ 播放</button>
+          <button id="stop" disabled>■ 停止</button>
+        </div>
+
+        <div class="divider-v"></div>
+
+        <!-- One-tap Speed Segmented Pills -->
+        <div class="seg-speed" id="speedPills" title="快速切換練習速度">
+          <button type="button" data-rate="0.6">60%</button>
+          <button type="button" data-rate="0.75">75%</button>
+          <button type="button" data-rate="0.85">85%</button>
+          <button type="button" data-rate="1" class="on">原速</button>
+          <select id="speed" style="border:0;background:transparent;padding:2px 6px;font-size:12px;font-weight:600;color:var(--fg-secondary);min-height:26px !important">
+            <option value="0.5">50%</option>
+            <option value="0.6">60%</option>
+            <option value="0.75">75%</option>
+            <option value="0.85">85%</option>
+            <option value="1" selected>100%</option>
+            <option value="1.15">115%</option>
+            <option value="1.25">125%</option>
+          </select>
+        </div>
+
+        <!-- Quick Practice Chips -->
+        <label class="chip" id="metChip">
+          <input type="checkbox" id="met"> ⏱ 節拍器
+        </label>
+
+        <label class="chip non-core-ctl" id="countInChip">
+          <input type="checkbox" id="countIn"> 🥁 預備拍
+        </label>
+
+        <button type="button" class="ghost non-core-ctl" id="openSettings" style="margin-left:auto;border-radius:999px;font-weight:600">
+          ⚙ 調整
+        </button>
+      </div>
+
+      <!-- Direct Zero-Friction Loop Ribbon -->
+      <div id="loopRibbon" class="non-core-ctl">
+        <span class="ribbon-label">🔁 段落循環</span>
+        <button type="button" id="setLoopA" title="以目前游標所在小節設為起點">設起點 A</button>
+        <button type="button" id="setLoopB" title="以目前游標所在小節設為終點並開始循環">設終點 B</button>
+        <label class="chip" id="loopChip" style="padding:4px 10px;font-size:12.5px">
+          <input type="checkbox" id="loop"> 啟用循環
+        </label>
+        <button type="button" class="ghost" id="clearSel" style="padding:4px 8px;font-size:12px">清除</button>
+        <span id="loopBadge" class="empty">點擊或手指橫滑小節即可框選</span>
+      </div>
+
+      <div id="statusStrip">
+        <div id="msg"></div>
+        <div id="hint">點擊樂譜跳轉・手指橫滑框選循環・雙指縮放</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="splitter" role="separator" aria-label="拖曳調整影片與譜面比例" title="拖曳調整比例；雙擊還原"></div>
+  <div id="scoreWrap"><div id="score"></div></div>
+</main>
+</div>
+
+<!-- Apple-style Floating Settings Sheet -->
+<div id="sheetBackdrop"></div>
+<div id="settingsSheet" role="dialog" aria-label="練習與顯示設定">
+  <div class="sheet-header">
+    <span class="sheet-title">練習與顯示設定</span>
+    <button type="button" class="sheet-close" id="closeSettings" aria-label="關閉">✕</button>
+  </div>
+
+  <div class="sheet-group-title">音源與音量混音</div>
+  <div class="sheet-group">
+    <div class="sheet-row">
+      <div class="sheet-row-label">發聲來源<span class="sheet-row-sub">可同時開啟或單獨聆聽</span></div>
+      <div class="sheet-row-ctl">
+        <label class="chip on" id="srcYtChip"><input type="checkbox" id="srcYt" checked> 影片</label>
+        <label class="chip on" id="srcMp3Chip"><input type="checkbox" id="srcMp3" checked> MP3</label>
+        <label class="chip on" id="srcSynthChip"><input type="checkbox" id="srcSynth" checked> 譜面鼓聲</label>
+      </div>
+    </div>
+    <div class="sheet-row">
+      <div class="sheet-row-label">譜面鼓聲音量</div>
+      <div class="sheet-row-ctl">
+        <input type="range" id="vol" min="0" max="300" step="5" value="150" style="width:130px">
+        <span id="volLbl" style="min-width:42px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px;color:var(--fg-secondary)">150%</span>
+      </div>
+    </div>
+    <div class="sheet-row">
+      <div class="sheet-row-label">原曲影音音量</div>
+      <div class="sheet-row-ctl">
+        <input type="range" id="volM" min="0" max="100" step="5" value="100" style="width:130px">
+        <span id="volMLbl" style="min-width:42px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px;color:var(--fg-secondary)">100%</span>
+      </div>
+    </div>
+    <div class="sheet-row">
+      <div class="sheet-row-label">鼓組音色</div>
+      <div class="sheet-row-ctl">
+        <select id="kit"><option value="0">標準 Standard</option><option value="8">空間 Room</option><option value="16" selected>搖滾 Power</option></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet-group-title">節拍器與速度微調</div>
+  <div class="sheet-group">
+    <div class="sheet-row">
+      <div class="sheet-row-label">節拍器細分</div>
+      <div class="sheet-row-ctl">
+        <select id="metStep"><option value="960">4 分音符（每拍）</option><option value="480">8 分音符（半拍）</option></select>
+      </div>
+    </div>
+    <div class="sheet-row">
+      <div class="sheet-row-label">節拍器音量</div>
+      <div class="sheet-row-ctl">
+        <input type="range" id="metVol" min="0.1" max="1" step="0.05" value="0.6" style="width:130px">
+      </div>
+    </div>
+    <div class="sheet-row">
+      <div class="sheet-row-label">指定速度 (BPM)<span class="sheet-row-sub" id="baseBpmLbl">原速 120</span></div>
+      <div class="sheet-row-ctl">
+        <input type="number" id="bpm" min="20" max="400" step="1" style="width:82px;text-align:center">
+      </div>
+    </div>
+  </div>
+
+  <div class="sheet-group-title">譜面排版與捲動</div>
+  <div class="sheet-group">
+    <div class="sheet-row">
+      <div class="sheet-row-label">譜面縮放比例</div>
+      <div class="sheet-row-ctl">
+        <select id="zoom">
+          <option value="0.55">55%</option>
+          <option value="0.7">70%</option>
+          <option value="0.85">85%</option>
+          <option value="1" selected>100%</option>
+          <option value="1.2">120%</option>
+          <option value="1.5">150%</option>
+        </select>
+      </div>
+    </div>
+    <div class="sheet-row">
+      <div class="sheet-row-label">每行小節數</div>
+      <div class="sheet-row-ctl">
+        <select id="bpr">
+          <option value="-1" selected>自動排版</option>
+          <option value="1">1 小節</option>
+          <option value="2">2 小節</option>
+          <option value="3">3 小節</option>
+          <option value="4">4 小節</option>
+          <option value="6">6 小節</option>
+        </select>
+      </div>
+    </div>
+    <div class="sheet-row">
+      <div class="sheet-row-label">自動捲動模式</div>
+      <div class="sheet-row-ctl">
+        <select id="scrollMode">
+          <option value="ahead" selected>提前平緩捲動（推薦）</option>
+          <option value="continuous">每換行捲動</option>
+          <option value="smooth">持續平滑</option>
+          <option value="off">關閉自動捲動</option>
+        </select>
+      </div>
+    </div>
+    <div class="sheet-row">
+      <div class="sheet-row-label">排版方向</div>
+      <div class="sheet-row-ctl">
+        <select id="layout"><option value="page">垂直自動換行</option><option value="horizontal">單行橫向捲動</option></select>
+      </div>
+    </div>
+    <div class="sheet-row" id="trackWrap" hidden>
+      <div class="sheet-row-label">切換樂譜聲部</div>
+      <div class="sheet-row-ctl"><select id="track"></select></div>
+    </div>
+  </div>
+
+  <div class="teacher-only">
+    <div class="sheet-group-title">老師端：音軌起始對齊 (Offset)</div>
+    <div class="sheet-group">
+      <div class="sheet-row">
+        <div class="sheet-row-label">第一拍起始秒數<span class="sheet-row-sub">學生端會自動鎖定此數值</span></div>
+        <div class="sheet-row-ctl">
+          <input id="offset" type="number" step="0.01" value="0" style="width:82px;text-align:center">
+          <button type="button" onclick="nudgeOffset(-0.05)">-0.05s</button>
+          <button type="button" onclick="nudgeOffset(0.05)">+0.05s</button>
+          <button type="button" id="tapSync" class="active-pill">🎯 抓第一拍</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align:right;font-size:11.5px;color:var(--fg-tertiary);padding:2px 4px">鼓譜練習器 V8.0</div>
+</div>
+
+<select id="mode" hidden>
+  <option value="video">YouTube 影片</option>
+  <option value="audio">MP3 / WAV 音檔</option>
+  <option value="synth">譜面鼓聲（無原曲）</option>
+</select>
+
+<dialog id="shareModal">
+  <h3 style="margin:0 0 6px;font-size:18px">📲 學生專用練習連結</h3>
+  <p style="font-size:13px;color:var(--fg-secondary);margin:0 0 10px">已鎖定起始對齊（Offset）並切換為極簡學生界面，掃碼即可直接練習：</p>
+  <input id="shareUrlBox" readonly onclick="this.select()">
+  <canvas id="qrCanvas" width="220" height="220"></canvas>
+  <div style="display:flex;gap:8px;justify-content:center;margin-top:14px">
+    <button class="primary" id="copyStudentUrl">複製連結</button>
+    <button class="success" id="downloadQr">下載 QR</button>
+    <button onclick="$('#shareModal').close()">關閉</button>
+  </div>
+</dialog>
+
+<audio id="htmlAudio" preload="auto"></audio>
+<script src="alphaTab.min.js?v=2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+const $ = s => document.querySelector(s);
+const FONT = "https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/font/";
+const SF = "drums.sf2?v=1";
+
+let songs = [], yt, api, timer, offset = 0, pending = null, curVideo = null, ytLoaded = false;
+let mode = "video", lastGp = null, ac = null, currentSongObj = null;
+let countInTimer = null, isCountingIn = false;
+let loopStartBar = null, loopEndBar = null;
+
+const src = { yt: true, mp3: true, synth: true };
+const met = { last: -1 };
+const audioEl = $("#htmlAudio");
+
+const urlParams = new URLSearchParams(location.search);
+let isStudent = urlParams.get("student") === "1";
+if (isStudent) document.body.classList.add("student-mode");
+
+/* Sync Chip Visual States */
+function syncChips() {
+  $("#metChip").classList.toggle("on", $("#met").checked);
+  $("#countInChip").classList.toggle("on-orange", $("#countIn").checked);
+  $("#loopChip").classList.toggle("on", $("#loop").checked);
+  $("#srcYtChip").classList.toggle("on", $("#srcYt").checked);
+  $("#srcMp3Chip").classList.toggle("on", $("#srcMp3").checked);
+  $("#srcSynthChip").classList.toggle("on", $("#srcSynth").checked);
+}
+
+/* Settings Sheet Controls */
+function openSheet() {
+  $("#sheetBackdrop").classList.add("show");
+  $("#settingsSheet").classList.add("show");
+}
+function closeSheet() {
+  $("#sheetBackdrop").classList.remove("show");
+  $("#settingsSheet").classList.remove("show");
+}
+$("#openSettings").onclick = openSheet;
+$("#closeSettings").onclick = closeSheet;
+$("#sheetBackdrop").onclick = closeSheet;
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape" && $("#settingsSheet").classList.contains("show")) closeSheet();
+  if (e.code === "Space" && !["INPUT","SELECT","TEXTAREA"].includes(document.activeElement.tagName)) {
+    e.preventDefault();
+    if (!$("#play").disabled) $("#play").click();
+  }
+});
+
+/* Segmented Speed Pills */
+function updateSpeedPills(rate) {
+  document.querySelectorAll("#speedPills button[data-rate]").forEach(btn => {
+    const r = Number(btn.dataset.rate);
+    btn.classList.toggle("on", Math.abs(r - rate) < 0.005);
+  });
+}
+document.querySelectorAll("#speedPills button[data-rate]").forEach(btn => {
+  btn.onclick = () => setSpeed(Number(btn.dataset.rate));
+});
+
+const copyGp = () => typeof lastGp === "string" ? lastGp : lastGp.slice();
+const ytId = v => { const m = String(v || "").match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : String(v || "").trim(); };
+const msg = t => $("#msg").textContent = t || "";
+const fmtTime = s => {
+  if (!isFinite(s) || s < 0) return "00:00";
+  const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+  return String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
+};
+
+const getMediaTime = () => mode === "audio" ? audioEl.currentTime : (yt && yt.getCurrentTime ? yt.getCurrentTime() : 0);
+const getMediaDur = () => mode === "audio" ? (audioEl.duration || 0) : (yt && yt.getDuration ? yt.getDuration() : 0);
+const pos = () => Math.max(0, (getMediaTime() - offset) * 1000);
+
+function ensureAudioContext() {
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state === "suspended") ac.resume().catch(() => {});
+  return ac;
+}
+
+function cancelCountIn() {
+  if (countInTimer) { clearInterval(countInTimer); countInTimer = null; }
+  isCountingIn = false;
+  $("#countInOverlay").classList.remove("show");
+  msg("");
+}
+
+function startWithCountIn() {
+  if (!$("#countIn").checked || !api || !api.score || !api.score.masterBars.length) {
+    api.playPause();
+    return;
+  }
+  cancelCountIn();
+  const ctx = ensureAudioContext();
+  const curMs = Math.max(0, api.timePosition || pos());
+  const curTick = api.tickPosition || 0;
+  const mb = api.score.masterBars.find(b => curTick >= b.start && curTick < b.start + b.calculateDuration()) || api.score.masterBars[0];
+  const beatsPerBar = Math.max(1, mb.timeSignatureNumerator || 4);
+  const denom = mb.timeSignatureDenominator || 4;
+  const beatMs = (60000 / Math.max(20, (baseBpm || 120) * (curRate || 1))) * (4 / denom);
+
+  try { api.pause(); } catch (_) {}
+  stopTimer();
+  try { if (mode === "audio") audioEl.pause(); else if (yt && yt.pauseVideo) yt.pauseVideo(); } catch (_) {}
+  slavesPause();
+
+  isCountingIn = true;
+  let stepIdx = 0;
+  const overlay = $("#countInOverlay");
+  const numEl = $("#countInNum");
+  const subEl = $("#countInSub");
+  overlay.classList.add("show");
+
+  const runBeat = () => {
+    if (!isCountingIn) return;
+    const remaining = beatsPerBar - stepIdx;
+    numEl.textContent = String(remaining);
+    subEl.textContent = `預備拍（第 ${stepIdx + 1} / ${beatsPerBar} 拍）`;
+    click(ctx.currentTime + 0.01, stepIdx === 0);
+    stepIdx++;
+    if (stepIdx >= beatsPerBar) {
+      clearInterval(countInTimer);
+      countInTimer = null;
+      setTimeout(() => {
+        if (!isCountingIn) return;
+        isCountingIn = false;
+        overlay.classList.remove("show");
+        if (mode === "audio" && curMs === 0) audioEl.currentTime = offset;
+        else if (mode === "video" && curMs === 0 && yt && yt.seekTo) yt.seekTo(offset, true);
+        api.play();
+      }, Math.max(40, beatMs * 0.85));
+    }
+  };
+
+  runBeat();
+  countInTimer = setInterval(runBeat, beatMs);
+}
+
+const hasYtLoaded = () => Boolean(currentSongObj && ytId(currentSongObj.yt));
+const hasMp3Loaded = () => Boolean(
+  audioEl &&
+  (audioEl.getAttribute("src") || audioEl.currentSrc) &&
+  !audioEl.error &&
+  audioEl.networkState !== HTMLMediaElement.NETWORK_NO_SOURCE
+);
+const slaves = () => {
+  const l = [];
+  if (mode !== "video" && src.yt && hasYtLoaded()) l.push("yt");
+  if (mode !== "audio" && src.mp3 && hasMp3Loaded()) l.push("audio");
+  return l;
+};
+const sTime = n => n === "yt" ? ((yt && yt.getCurrentTime) ? yt.getCurrentTime() : 0) : audioEl.currentTime;
+const sSeek = (n, t) => {
+  t = Math.max(0, t);
+  try {
+    if (n === "yt") { if (yt && yt.seekTo) yt.seekTo(t, true); }
+    else safeSetAudioTime(t);
+  } catch (e) {}
+};
+const sPlay = n => {
+  try {
+    if (n === "yt") { if (yt && yt.playVideo) yt.playVideo(); }
+    else if (hasMp3Loaded() && audioEl.readyState >= 1) {
+      audioEl.play().catch(() => {});
+    }
+  } catch (e) {}
+};
+const sPause = n => {
+  try {
+    if (n === "yt") { if (yt && yt.pauseVideo) yt.pauseVideo(); }
+    else audioEl.pause();
+  } catch (e) {}
+};
+const sRate = (n, r) => {
+  try {
+    if (n === "yt") { if (yt && yt.setPlaybackRate) yt.setPlaybackRate(r); }
+    else (audioEl.playbackRate = r);
+  } catch (e) {}
+};
+function slavesStart(t) {
+  slaves().forEach(n => { sSeek(n, t); sRate(n, curRate); sPlay(n); });
+}
+function slavesPause() { slaves().forEach(sPause); }
+let lastDrift = 0;
+function slavesDrift(t) {
+  const now = performance.now(); if (now - lastDrift < 600) return; lastDrift = now;
+  slaves().forEach(n => { if (Math.abs(sTime(n) - t) > 0.2) sSeek(n, t); });
+}
+
+const handler = {
+  get backingTrackDuration() { return Math.max(0, (getMediaDur() - offset) * 1000); },
+  get playbackRate() { return mode === "audio" ? audioEl.playbackRate : yt.getPlaybackRate(); },
+  set playbackRate(v) {
+    if (mode === "audio") audioEl.playbackRate = v;
+    else if (yt && yt.setPlaybackRate) yt.setPlaybackRate(v);
+    slaves().forEach(n => sRate(n, v));
+  },
+  get masterVolume() { return mode === "audio" ? audioEl.volume : yt.getVolume() / 100; },
+  set masterVolume(v) {
+    if (mode === "audio") audioEl.volume = v;
+    else if (yt && yt.setVolume) yt.setVolume(v * 100);
+  },
+  seekTo(ms) {
+    const target = Math.max(0, ms / 1000 + offset);
+    if (mode === "audio") safeSetAudioTime(target);
+    else if (yt && yt.seekTo) yt.seekTo(target, true);
+    slaves().forEach(n => sSeek(n, target));
+  },
+  play() {
+    if (mode === "audio") {
+      if (!hasMp3Loaded()) {
+        if (audioEl.error) msg("音檔無法解碼或路徑無效，已改用譜面鼓聲播放");
+        return;
+      }
+      if (offset > 0 && audioEl.currentTime < offset) safeSetAudioTime(offset);
+      audioEl.play().catch(() => {});
+    } else {
+      if (getMediaTime() < offset && yt && yt.seekTo) yt.seekTo(offset, true);
+      if (yt && yt.playVideo) yt.playVideo();
+    }
+    startTimer();
+    slavesStart(getMediaTime());
+  },
+  pause() {
+    if (mode === "audio") audioEl.pause();
+    else if (yt && yt.pauseVideo) yt.pauseVideo();
+    slavesPause();
+    stopTimer();
+  }
+};
+
+const startTimer = () => {
+  stopTimer();
+  timer = setInterval(() => {
+    if (api && api.player && api.player.output) api.player.output.updatePosition(pos());
+    if (slaves().length) slavesDrift(getMediaTime());
+    if (hasMp3Loaded() && audioEl.duration) {
+      $("#audioProgress").value = (audioEl.currentTime / audioEl.duration) * 100;
+      $("#audioTime").textContent = `${fmtTime(audioEl.currentTime)} / ${fmtTime(audioEl.duration)}`;
+    }
+  }, 30);
+};
+const stopTimer = () => { clearInterval(timer); timer = null; if (scrollAnimRaf) { cancelAnimationFrame(scrollAnimRaf); scrollAnimRaf = null; } };
+
+function safeSetAudioTime(sec) {
+  const t = Math.max(0, Number(sec) || 0);
+  try {
+    if (audioEl.readyState >= 1) audioEl.currentTime = t;
+    else audioEl.addEventListener("loadedmetadata", () => { try { audioEl.currentTime = t; } catch (_) {} }, { once: true });
+  } catch (_) {}
+}
+
+audioEl.onerror = () => {
+  const srcVal = audioEl.getAttribute("src") || "";
+  if (!srcVal) return;
+  const errCode = audioEl.error ? audioEl.error.code : 0;
+  msg(`音檔載入失敗（${srcVal}，錯誤碼 ${errCode}）`);
+};
+audioEl.onloadedmetadata = () => {
+  if (audioEl.duration) {
+    $("#audioTime").textContent = `${fmtTime(audioEl.currentTime)} / ${fmtTime(audioEl.duration)}`;
+  }
+};
+audioEl.onended = () => { if (mode === "audio") { stopTimer(); api.stop(); } };
+$("#audioProgress").oninput = e => {
+  if (!audioEl.duration) return;
+  const sec = (Number(e.target.value) / 100) * audioEl.duration;
+  audioEl.currentTime = sec;
+  const ms = Math.max(0, (sec - offset) * 1000);
+  if (mode === "synth") {
+    try { api.timePosition = ms; } catch (_) {}
+  } else if (api && api.player && api.player.output) {
+    api.player.output.updatePosition(ms);
+  }
+};
+
+function patchScoreSvg(root) { return; }
+
+let baseBpm = 120, curRate = 1, curVol = 1.5, curMVol = 1, curKit = 16;
+const setKit = score => score.tracks.forEach(t => { if (t.staves.some(s => s.isPercussion)) t.playbackInfo.program = curKit; });
+
+function updateScrollOffsets() {
+  if (!api) return;
+  const horiz = $("#layout").value === "horizontal";
+  api.settings.player.scrollOffsetX = horiz ? -Math.round($("#scoreWrap").clientWidth / 2) : 0;
+  api.settings.player.scrollOffsetY = 0;
+  try { api.updateSettings(); } catch (e) {}
+}
+function scrollModeOf(v) {
+  const horiz = $("#layout").value === "horizontal";
+  if (v === "ahead") return horiz ? alphaTab.ScrollMode.Smooth : alphaTab.ScrollMode.Off;
+  return { off: alphaTab.ScrollMode.Off, continuous: alphaTab.ScrollMode.Continuous, smooth: alphaTab.ScrollMode.Smooth }[v] ?? alphaTab.ScrollMode.Continuous;
+}
+
+let lastAhead = { target: -1, t: 0 };
+let scrollAnimRaf = null;
+
+function smoothScrollTo(el, targetY, durationMs) {
+  if (scrollAnimRaf) { cancelAnimationFrame(scrollAnimRaf); scrollAnimRaf = null; }
+  const startY = el.scrollTop;
+  const diff = targetY - startY;
+  if (Math.abs(diff) < 3) { el.scrollTop = targetY; return; }
+  const dur = Math.max(220, Math.min(950, durationMs));
+  const t0 = performance.now();
+  const ease = p => -(Math.cos(Math.PI * p) - 1) / 2;
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur);
+    el.scrollTop = startY + diff * ease(p);
+    if (p < 1) {
+      scrollAnimRaf = requestAnimationFrame(step);
+    } else {
+      scrollAnimRaf = null;
+    }
+  };
+  scrollAnimRaf = requestAnimationFrame(step);
+}
+
+function estimateRemainingBarMs(beat, sys) {
+  const bpm = Math.max(20, (baseBpm || 120) * (curRate || 1));
+  const msPerQuarter = 60000 / bpm;
+  try {
+    if (beat && beat.voice && beat.voice.bar && beat.voice.bar.masterBar) {
+      const mb = beat.voice.bar.masterBar;
+      const barStart = mb.start;
+      const barDur = mb.calculateDuration();
+      const beatStart = beat.playbackStart ?? beat.absolutePlaybackStart ?? barStart;
+      const remTicks = Math.max(0, (barStart + barDur) - beatStart);
+      return (remTicks / 960) * msPerQuarter;
+    }
+  } catch (_) {}
+  return msPerQuarter * 1.5;
+}
+
+function aheadScroll(beat) {
+  if ($("#scrollMode").value !== "ahead" || $("#layout").value === "horizontal") return;
+  const bl = api.boundsLookup; if (!bl || !bl.isFinished || !bl.staffSystems.length) return;
+  const bb = bl.findBeat(beat); if (!bb) return;
+  const systems = bl.staffSystems;
+  const cy = bb.visualBounds.y + bb.visualBounds.h / 2;
+  const idx = systems.findIndex(s => cy >= s.visualBounds.y && cy < s.visualBounds.y + s.visualBounds.h);
+  if (idx < 0) return;
+
+  const wrap = $("#scoreWrap"), off = $("#score").offsetTop, st = wrap.scrollTop, ch = wrap.clientHeight;
+  let a = -1, b = -1;
+  systems.forEach((s, i) => {
+    const top = off + s.visualBounds.y, bot = top + s.visualBounds.h;
+    if (top >= st - 4 && bot <= st + ch + 4) { if (a < 0) a = i; b = i; }
+  });
+
+  const trigger = a < 0 ? -1 : Math.max(a, b - 1);
+  const bars = systems[idx].bars || [];
+  const lb = bars.length ? bars[bars.length - 1] : null;
+  const nearLineEnd = lb ? (bb.visualBounds.x >= lb.visualBounds.x + lb.visualBounds.w * 0.52) : true;
+
+  const outOfView = (a < 0 || idx < a || idx > trigger);
+  const triggerAtEnd = (idx === trigger && nearLineEnd);
+  if (!outOfView && !triggerAtEnd) return;
+
+  const targetIdx = idx;
+  const maxScroll = Math.max(0, wrap.scrollHeight - ch);
+  const target = Math.max(0, Math.min(maxScroll, off + systems[targetIdx].visualBounds.y - 8));
+  if (Math.abs(target - st) < 6) return;
+
+  const now = performance.now();
+  if (Math.abs(target - lastAhead.target) < 4 && now - lastAhead.t < 900) return;
+  lastAhead = { target, t: now };
+
+  const remMs = estimateRemainingBarMs(beat, systems[idx]);
+  const scrollDur = outOfView ? 380 : Math.max(480, Math.min(820, remMs * 0.88));
+  smoothScrollTo(wrap, target, scrollDur);
+}
+
+function snapRate(r) {
+  r = Math.min(Math.max(r, 0.25), 2);
+  if (src.yt && yt && yt.getAvailablePlaybackRates) {
+    try {
+      const a = yt.getAvailablePlaybackRates();
+      if (a && a.length) return a.reduce((p, c) => Math.abs(c - r) < Math.abs(p - r) ? c : p);
+    } catch (e) {}
+  }
+  return r;
+}
+function setSpeed(r, quiet) {
+  const snapped = snapRate(r);
+  curRate = snapped;
+  try { api.playbackSpeed = snapped; } catch (e) {}
+  slaves().forEach(n => sRate(n, snapped));
+  $("#bpm").value = Math.round(baseBpm * snapped);
+  const sel = $("#speed");
+  let opt = [...sel.options].find(o => !o.dataset.custom && Math.abs(Number(o.value) - snapped) < 0.001);
+  if (!opt) {
+    opt = sel.querySelector("option[data-custom]") || new Option("", "");
+    opt.dataset.custom = "1"; opt.value = String(snapped); opt.textContent = Math.round(snapped * 100) + "%";
+    if (!opt.parentNode) sel.add(opt);
+  }
+  sel.value = opt.value;
+  updateSpeedPills(snapped);
+  if (!quiet && Math.abs(r - snapped) > 0.01)
+    msg("影片模式已自動對齊支援速度：" + Math.round(snapped * 100) + "%");
+}
+function applyVol() {
+  $("#volLbl").textContent = Math.round(curVol * 100) + "%";
+  $("#volMLbl").textContent = Math.round(curMVol * 100) + "%";
+  try { if (yt && yt.setVolume) yt.setVolume(Math.round(curMVol * 100)); } catch (e) {}
+  try { audioEl.volume = Math.min(1, curMVol); } catch (e) {}
+  try {
+    if (mode === "synth") {
+      const ts = (api.tracks && api.tracks.length) ? api.tracks : (api.score ? [api.score.tracks[0]] : []);
+      if (ts.length) api.changeTrackVolume(ts, curVol);
+    }
+  } catch (e) {}
+}
+
+function updateLoopBadge() {
+  const badge = $("#loopBadge");
+  if (loopStartBar != null && loopEndBar != null) {
+    const a = Math.min(loopStartBar, loopEndBar) + 1;
+    const b = Math.max(loopStartBar, loopEndBar) + 1;
+    badge.textContent = `第 ${a} ～ ${b} 小節${$("#loop").checked ? "・循環中" : ""}`;
+    badge.classList.remove("empty");
+  } else if (loopStartBar != null) {
+    badge.textContent = `起點：第 ${loopStartBar + 1} 小節（請設終點）`;
+    badge.classList.remove("empty");
+  } else {
+    badge.textContent = "點擊或手指橫滑小節即可框選";
+    badge.classList.add("empty");
+  }
+  syncChips();
+}
+
+function renderCustomSelection() {
+  const scoreEl = $("#score");
+  if (!scoreEl) return;
+  let layer = $("#customSelLayer");
+  if (!layer) {
+    layer = document.createElement("div");
+    layer.id = "customSelLayer";
+    scoreEl.appendChild(layer);
+  }
+  layer.innerHTML = "";
+  if (loopStartBar == null || !api || !api.boundsLookup || !api.boundsLookup.isFinished) return;
+
+  const a = Math.min(loopStartBar, loopEndBar ?? loopStartBar);
+  const b = Math.max(loopStartBar, loopEndBar ?? loopStartBar);
+
+  for (const sys of api.boundsLookup.staffSystems) {
+    if (!sys.bars || !sys.bars.length) continue;
+    const matched = sys.bars.filter(barBounds => {
+      const idx = barBounds.masterBar ? barBounds.masterBar.index : barBounds.index;
+      return idx != null && idx >= a && idx <= b;
+    });
+    if (!matched.length) continue;
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const mb of matched) {
+      const vb = mb.visualBounds;
+      if (vb.x < minX) minX = vb.x;
+      if (vb.x + vb.w > maxX) maxX = vb.x + vb.w;
+      if (vb.y < minY) minY = vb.y;
+      if (vb.y + vb.h > maxY) maxY = vb.y + vb.h;
+    }
+    const box = document.createElement("div");
+    box.className = "custom-sel-rect";
+    box.style.left = minX + "px";
+    box.style.top = minY + "px";
+    box.style.width = Math.max(4, maxX - minX) + "px";
+    box.style.height = Math.max(12, maxY - minY) + "px";
+    layer.appendChild(box);
+  }
+}
+
+function applyBarRange(barA, barB, enableLoop = true) {
+  if (!api || !api.score || !api.score.masterBars.length) return;
+  const maxIdx = api.score.masterBars.length - 1;
+  const startIdx = Math.max(0, Math.min(maxIdx, Math.min(barA, barB)));
+  const endIdx = Math.max(0, Math.min(maxIdx, Math.max(barA, barB)));
+  loopStartBar = startIdx;
+  loopEndBar = endIdx;
+
+  const startMb = api.score.masterBars[startIdx];
+  const endMb = api.score.masterBars[endIdx];
+  const range = {
+    startTick: startMb.start,
+    endTick: endMb.start + endMb.calculateDuration()
+  };
+  try {
+    api.playbackRange = range;
+    if (api.highlightPlaybackRange) api.highlightPlaybackRange(startMb.start, range.endTick);
+  } catch (_) {}
+
+  if (enableLoop) {
+    $("#loop").checked = true;
+    try { api.isLooping = true; } catch (_) {}
+  }
+  renderCustomSelection();
+  updateLoopBadge();
+}
+
+function clearLoopRange() {
+  loopStartBar = null;
+  loopEndBar = null;
+  $("#loop").checked = false;
+  try {
+    api.isLooping = false;
+    api.playbackRange = null;
+    if (api.highlightPlaybackRange) api.highlightPlaybackRange(null, null);
+  } catch (_) {}
+  renderCustomSelection();
+  updateLoopBadge();
+}
+
+function findBarIndexAtScorePoint(clientX, clientY) {
+  if (!api || !api.boundsLookup || !api.boundsLookup.isFinished) return null;
+  const rect = $("#score").getBoundingClientRect();
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+  for (const sys of api.boundsLookup.staffSystems) {
+    if (!sys.bars) continue;
+    for (const barBounds of sys.bars) {
+      const vb = barBounds.visualBounds;
+      if (x >= vb.x - 6 && x <= vb.x + vb.w + 6 && y >= vb.y - 12 && y <= vb.y + vb.h + 12) {
+        return barBounds.masterBar ? barBounds.masterBar.index : (barBounds.index ?? null);
+      }
+    }
+  }
+  return null;
+}
+
+function setupTouchRangeSelection() {
+  const scoreEl = $("#score");
+  let activePointers = new Map();
+  let dragging = false, startBar = null, startX = 0, startY = 0, movedEnough = false, primaryId = null;
+
+  scoreEl.addEventListener("pointerdown", e => {
+    if (e.pointerType === "mouse") return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size >= 2) {
+      dragging = false; movedEnough = false; startBar = null; primaryId = null;
+      return;
+    }
+
+    const barIdx = findBarIndexAtScorePoint(e.clientX, e.clientY);
+    if (barIdx == null) return;
+    dragging = true;
+    movedEnough = false;
+    startBar = barIdx;
+    startX = e.clientX;
+    startY = e.clientY;
+    primaryId = e.pointerId;
+  }, { passive: true });
+
+  scoreEl.addEventListener("pointermove", e => {
+    if (e.pointerType === "mouse") return;
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+    if (activePointers.size >= 2 || !dragging || e.pointerId !== primaryId) return;
+
+    const dx = Math.abs(e.clientX - startX);
+    const dy = Math.abs(e.clientY - startY);
+    if (!movedEnough) {
+      if (dx > 14 && dx > dy * 1.15) {
+        movedEnough = true;
+        applyBarRange(startBar, startBar, false);
+      } else {
+        return;
+      }
+    }
+
+    const barIdx = findBarIndexAtScorePoint(e.clientX, e.clientY);
+    if (barIdx != null) applyBarRange(startBar, barIdx, false);
+  }, { passive: true });
+
+  const finishTouch = e => {
+    if (e.pointerType === "mouse") return;
+    activePointers.delete(e.pointerId);
+    if (activePointers.size >= 2) return;
+
+    if (dragging && e.pointerId === primaryId && movedEnough && startBar != null) {
+      const endBar = loopEndBar ?? startBar;
+      applyBarRange(startBar, endBar, true);
+    }
+    if (e.pointerId === primaryId) {
+      dragging = false; movedEnough = false; startBar = null; primaryId = null;
+    }
+  };
+
+  scoreEl.addEventListener("pointerup", finishTouch, { passive: true });
+  scoreEl.addEventListener("pointercancel", finishTouch, { passive: true });
+}
+
+$("#setLoopA").onclick = () => {
+  if (!api || !api.score) return;
+  const tick = api.tickPosition || 0;
+  const mb = api.score.masterBars.find(b => tick >= b.start && tick < b.start + b.calculateDuration()) || api.score.masterBars[0];
+  if (!mb) return;
+  loopStartBar = mb.index;
+  if (loopEndBar != null && loopEndBar >= loopStartBar) applyBarRange(loopStartBar, loopEndBar, true);
+  else { renderCustomSelection(); updateLoopBadge(); }
+};
+$("#setLoopB").onclick = () => {
+  if (!api || !api.score) return;
+  const tick = api.tickPosition || 0;
+  const mb = api.score.masterBars.find(b => tick >= b.start && tick < b.start + b.calculateDuration()) || api.score.masterBars[0];
+  if (!mb) return;
+  const start = loopStartBar ?? mb.index;
+  applyBarRange(start, mb.index, true);
+};
+$("#clearSel").onclick = clearLoopRange;
+
+function createApi() {
+  if (api) { try { api.destroy(); } catch (e) {} }
+  $("#score").innerHTML = "";
+  const isExternal = mode === "video" || mode === "audio";
+  api = new alphaTab.AlphaTabApi($("#score"), {
+    core: {
+      fontDirectory: FONT,
+      engine: "svg",
+      useWorkers: false
+    },
+    display: {
+      layoutMode: $("#layout").value === "horizontal" ? alphaTab.LayoutMode.Horizontal : alphaTab.LayoutMode.Page,
+      scale: Number($("#zoom").value),
+      barsPerRow: Number($("#bpr").value)
+    },
+    player: {
+      playerMode: isExternal ? alphaTab.PlayerMode.EnabledExternalMedia : alphaTab.PlayerMode.EnabledSynthesizer,
+      ...(isExternal ? {} : { soundFont: SF }),
+      scrollElement: $("#scoreWrap"),
+      scrollMode: scrollModeOf($("#scrollMode").value),
+      scrollOffsetX: $("#layout").value === "horizontal" ? -Math.round($("#scoreWrap").clientWidth / 2) : 0,
+      enableCursor: true, enableUserInteraction: true
+    }
+  });
+  const bind = () => { if (isExternal && api.player && api.player.output) api.player.output.handler = handler; };
+  bind();
+  api.scoreLoaded.on(score => {
+    bind();
+    const sel = $("#track"); sel.innerHTML = "";
+    score.tracks.forEach((t, i) => sel.add(new Option(t.name || ("聲部 " + (i + 1)), i)));
+    const drum = score.tracks.findIndex(t => t.staves.some(s => s.isPercussion));
+    const idx = drum >= 0 ? drum : 0;
+    sel.value = idx; $("#trackWrap").hidden = score.tracks.length < 2;
+    baseBpm = Math.round(score.tempo) || 120;
+    $("#baseBpmLbl").textContent = "原曲速度 " + baseBpm + " BPM";
+    $("#bpm").value = Math.round(baseBpm * curRate);
+    setKit(score);
+    api.renderTracks([score.tracks[idx]]);
+  });
+  if (api.playbackRangeChanged) {
+    api.playbackRangeChanged.on(e => {
+      if (!e || !e.playbackRange || !api.score) {
+        if (loopStartBar != null || loopEndBar != null) {
+          loopStartBar = null; loopEndBar = null;
+          renderCustomSelection(); updateLoopBadge();
+        }
+        return;
+      }
+      const r = e.playbackRange;
+      const mbs = api.score.masterBars;
+      const sBar = mbs.find(b => r.startTick >= b.start && r.startTick < b.start + b.calculateDuration());
+      const eBar = [...mbs].reverse().find(b => r.endTick > b.start);
+      if (sBar && eBar) {
+        loopStartBar = sBar.index;
+        loopEndBar = eBar.index;
+        renderCustomSelection();
+        updateLoopBadge();
+      }
+    });
+  }
+  if (!isExternal) {
+    api.playerStateChanged.on(e => {
+      if (e.state === 1) {
+        slavesStart(api.timePosition / 1000 + offset);
+        if (slaves().length) startTimer();
+      } else {
+        slavesPause();
+        stopTimer();
+        if (e.stopped) slaves().forEach(n => sSeek(n, offset));
+      }
+    });
+    api.playerPositionChanged.on(e => {
+      const t = e.currentTime / 1000 + offset;
+      if (e.isSeek) slaves().forEach(n => sSeek(n, t));
+      else if (api.playerState === 1) slavesDrift(t);
+    });
+  }
+  api.playedBeatChanged.on(aheadScroll);
+  if (api.postRenderFinished) {
+    api.postRenderFinished.on(() => {
+      renderCustomSelection();
+      patchScoreSvg($("#score"));
+    });
+  }
+  api.playerReady.on(() => {
+    bind();
+    try { api.isLooping = $("#loop").checked; } catch (e) {}
+    setSpeed(curRate, true); applyVol();
+    $("#play").disabled = false; $("#stop").disabled = false; msg("");
+    patchScoreSvg($("#score"));
+  });
+  api.playerStateChanged.on(e => {
+    const playing = e.state === 1;
+    document.body.classList.toggle("is-playing", playing);
+    $("#play").textContent = playing ? "⏸ 暫停" : "▶ 播放";
+    if (!playing) met.last = -1;
+  });
+  api.playerPositionChanged.on(onPos);
+  api.error.on(e => msg("載入失敗：" + (e.message || e)));
+  if (api.soundFontLoad) api.soundFontLoad.on(p => msg("載入鼓組音色 " + Math.round(p.loaded / p.total * 100) + "%"));
+}
+
+function click(when, accent) {
+  const ctx = ensureAudioContext();
+  const o = ctx.createOscillator(), g = ctx.createGain(), v = Number($("#metVol").value);
+  o.frequency.value = accent ? 1600 : 1100;
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(v, when + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
+  o.connect(g); g.connect(ctx.destination); o.start(when); o.stop(when + 0.06);
+}
+function nextBoundary(t, step) {
+  const mbs = api.score.masterBars;
+  for (let i = 0; i < mbs.length; i++) {
+    const s = mbs[i].start, end = s + mbs[i].calculateDuration();
+    if (t < end) {
+      if (t <= s) return { tick: s, acc: true };
+      const bt = s + Math.ceil((t - s) / step) * step;
+      if (bt < end) return { tick: bt, acc: false };
+      return i + 1 < mbs.length ? { tick: end, acc: true } : null;
+    }
+  }
+  return null;
+}
+function onPos(e) {
+  if (!$("#met").checked || !ac || !api.score) return;
+  if (e.isSeek) met.last = -1;
+  const step = Number($("#metStep").value);
+  const msTick = 60000 / ((e.modifiedTempo || e.originalTempo || 120) * 960);
+  let from = Math.max(e.currentTick, met.last + 1);
+  for (let n = 0; n < 8; n++) {
+    const b = nextBoundary(from, step); if (!b) break;
+    const dt = (b.tick - e.currentTick) * msTick;
+    if (dt > 150) break;
+    click(ac.currentTime + Math.max(0, dt) / 1000, b.acc);
+    met.last = b.tick; from = b.tick + 1;
+  }
+}
+
+function initYt() {
+  yt = new YT.Player("yt", {
+    width: "100%", height: "100%",
+    playerVars: {
+      controls: 0, disablekb: 1, rel: 0, modestbranding: 1, playsinline: 1,
+      ...(location.protocol.startsWith("http") ? { origin: location.origin } : {})
+    },
+    events: {
+      onReady: () => { ytLoaded = true; route(); },
+      onStateChange: e => {
+        if (e.data === YT.PlayerState.CUED && pending) { const f = pending; pending = null; waitDuration(f, 0); }
+        if (e.data === YT.PlayerState.ENDED && mode === "video") { stopTimer(); api.stop(); document.body.classList.remove("is-playing"); }
+      },
+      onError: e => {
+        if (mode === "video") msg(`YouTube 無法載入 (錯誤 ${e.data})，可切換音檔或譜面鼓聲練習`);
+      }
+    }
+  });
+}
+window.onYouTubeIframeAPIReady = () => { createApi(); initYt(); };
+function waitDuration(f, n) { (yt.getDuration() > 0 || n > 30) ? f() : setTimeout(() => waitDuration(f, n + 1), 150); }
+
+function updateMediaUI() {
+  const ytDiv = $("#yt"), audioBox = $("#audioBox");
+  const showYt = src.yt && hasYtLoaded();
+  const showMp3 = src.mp3 && (hasMp3Loaded() || !showYt);
+  if (showYt) {
+    ytDiv.style.display = "block";
+    audioBox.classList.remove("show");
+    $("#vwrap").style.opacity = 1;
+  } else if (showMp3) {
+    ytDiv.style.display = "none";
+    audioBox.classList.add("show");
+    $("#vwrap").style.opacity = 1;
+  } else {
+    ytDiv.style.display = "block";
+    audioBox.classList.remove("show");
+    $("#vwrap").style.opacity = 0.35;
+  }
+}
+function computePrimaryMode() {
+  if (src.synth) return "synth";
+  if (src.mp3 && hasMp3Loaded()) return "audio";
+  if (src.yt && hasYtLoaded()) return "video";
+  return "synth";
+}
+
+function setSources(o, reload = true) {
+  Object.assign(src, o);
+  if (!src.yt && !src.mp3 && !src.synth) src.synth = true;
+  $("#srcYt").checked = src.yt; $("#srcMp3").checked = src.mp3; $("#srcSynth").checked = src.synth;
+  syncChips();
+  const m = computePrimaryMode();
+  const changed = m !== mode;
+  cancelCountIn();
+  stopTimer();
+  try { api.stop(); } catch (_) {}
+  try { yt.pauseVideo(); } catch (_) {}
+  try { audioEl.pause(); } catch (_) {}
+  mode = m; $("#mode").value = m;
+  updateMediaUI();
+  if (src.yt && currentSongObj && currentSongObj.yt) {
+    const id = ytId(currentSongObj.yt);
+    if (id && id !== curVideo) { curVideo = id; try { yt.cueVideoById({ videoId: id, startSeconds: offset }); } catch (_) {} }
+  }
+  if (changed) {
+    createApi();
+    if (lastGp && reload) { msg("載入中…"); $("#play").disabled = true; $("#stop").disabled = true; api.load(copyGp()); }
+  } else { applyVol(); setSpeed(curRate, true); }
+}
+
+function loadSong(s) {
+  currentSongObj = s;
+  cancelCountIn();
+  clearLoopRange();
+  msg("載入中…"); stopTimer(); try { api.stop(); } catch (e) {}
+  $("#play").disabled = true; $("#stop").disabled = true;
+  $("#title").textContent = s.title || "";
+  offset = Number(s.offset) || 0; $("#offset").value = offset;
+  lastGp = s.gp;
+
+  if (s.mp3) {
+    audioEl.src = s.mp3;
+    audioEl.load();
+    $("#audioLabel").textContent = s.mp3Name || s.title || "音檔已載入";
+  } else {
+    audioEl.removeAttribute("src");
+    audioEl.load();
+    $("#audioLabel").textContent = "音檔播放模式";
+    $("#audioTime").textContent = "00:00 / 00:00";
+    $("#audioProgress").value = 0;
+  }
+
+  setSources({}, false);
+  updateMediaUI();
+
+  const id = ytId(s.yt), go = () => api.load(copyGp());
+  if (mode === "video" && id) {
+    const same = id === curVideo;
+    if (same) { yt.seekTo(offset, true); yt.pauseVideo(); go(); }
+    else { curVideo = id; pending = go; yt.cueVideoById({ videoId: id, startSeconds: offset }); }
+  } else {
+    if (id && id !== curVideo) { curVideo = id; yt.cueVideoById({ videoId: id, startSeconds: offset }); }
+    go();
+  }
+}
+
+function renderList() {
+  const q = $("#search").value.trim().toLowerCase();
+  $("#list").innerHTML = "";
+  songs.filter(s => (s.title + " " + (s.artist || "") + " " + (s.tags || []).join(" ")).toLowerCase().includes(q))
+    .forEach(s => {
+      const li = document.createElement("li");
+      li.textContent = s.title + (s.artist ? " – " + s.artist : "");
+      li.className = location.hash.slice(1) === s.id ? "on" : "";
+      li.onclick = () => { location.hash = s.id; };
+      $("#list").append(li);
+    });
+}
+
+function route() {
+  if (!api) return;
+  const p = new URLSearchParams(location.search);
+  const hashId = decodeURIComponent(location.hash.slice(1));
+  const targetSong = hashId ? songs.find(x => x.id === hashId) : null;
+  const needsYt = Boolean(p.get("yt") || (targetSong && targetSong.yt));
+  if (needsYt && !ytLoaded) return;
+
+  if (p.get("src")) { const ks = p.get("src").split(","); setSources({ yt: ks.includes("yt"), mp3: ks.includes("mp3"), synth: ks.includes("synth") }, false); }
+  else if (p.get("mode")) { const m = p.get("mode"); setSources({ yt: m === "video", mp3: m === "audio", synth: m === "synth" }, false); }
+
+  if (p.get("gp") && !hashId) {
+    if (p.get("mp3") && $("#siteMp3")) $("#siteMp3").value = p.get("mp3");
+    loadSong({
+      title: p.get("title") || "練習曲目",
+      gp: p.get("gp"),
+      yt: p.get("yt") || "",
+      mp3: p.get("mp3") || "",
+      mp3Name: p.get("mp3") ? p.get("mp3").split("/").pop() : "",
+      offset: p.get("offset") || 0
+    });
+  } else if (hashId) {
+    const s = songs.find(x => x.id === hashId);
+    if (s) {
+      const overrideOffset = p.has("offset") ? Number(p.get("offset")) : s.offset;
+      loadSong({ ...s, offset: overrideOffset });
+    }
+  } else if (songs.length > 0 && !currentSongObj) {
+    location.hash = songs[0].id;
+  }
+  renderList();
+}
+window.addEventListener("hashchange", route);
+
+$("#play").onclick = () => {
+  ensureAudioContext();
+  applyVol();
+  if (isCountingIn) {
+    cancelCountIn();
+    return;
+  }
+  const isPlaying = api && api.playerState === 1;
+  if (!isPlaying && $("#countIn").checked) {
+    startWithCountIn();
+  } else {
+    api.playPause();
+  }
+};
+$("#met").onchange = e => { if (e.target.checked) { ensureAudioContext(); met.last = -1; } syncChips(); };
+$("#countIn").onchange = syncChips;
+$("#metStep").onchange = () => { met.last = -1; };
+["#srcYt", "#srcMp3", "#srcSynth"].forEach(id => $(id).onchange = () => setSources({ yt: $("#srcYt").checked, mp3: $("#srcMp3").checked, synth: $("#srcSynth").checked }));
+$("#stop").onclick = () => {
+  cancelCountIn();
+  document.body.classList.remove("is-playing");
+  api.stop(); stopTimer();
+  try { audioEl.pause(); audioEl.currentTime = offset; } catch (e) {}
+  try { yt.pauseVideo(); yt.seekTo(offset, true); } catch (e) {}
+};
+$("#speed").onchange = e => setSpeed(Number(e.target.value));
+$("#bpm").onchange = e => { const b = Number(e.target.value); if (b > 0) setSpeed(b / baseBpm); };
+$("#kit").onchange = e => {
+  curKit = Number(e.target.value);
+  if (api && api.score) { try { api.stop(); } catch (_) {} setKit(api.score); try { api.loadMidiForScore(); } catch (_) {} }
+};
+$("#vol").oninput = e => { curVol = Number(e.target.value) / 100; applyVol(); };
+$("#volM").oninput = e => { curMVol = Number(e.target.value) / 100; applyVol(); };
+$("#loop").onchange = e => { api.isLooping = e.target.checked; updateLoopBadge(); };
+
+function applyOffset(val) {
+  offset = Math.round((Number(val) || 0) * 100) / 100;
+  $("#offset").value = offset;
+  if (mode === "audio") audioEl.currentTime = offset;
+  else if (yt && yt.seekTo) yt.seekTo(offset, true);
+}
+window.nudgeOffset = delta => applyOffset(offset + delta);
+$("#offset").onchange = e => applyOffset(e.target.value);
+
+$("#tapSync").onclick = () => {
+  const nowSec = getMediaTime();
+  if (nowSec > 0) {
+    applyOffset(nowSec);
+    api.stop();
+    document.body.classList.remove("is-playing");
+    msg(`已將第 ${offset} 秒設為起始第一拍`);
+  }
+};
+
+$("#zoom").onchange = e => { api.settings.display.scale = Number(e.target.value); api.updateSettings(); api.render(); };
+$("#layout").onchange = e => {
+  api.settings.display.layoutMode = e.target.value === "horizontal" ? alphaTab.LayoutMode.Horizontal : alphaTab.LayoutMode.Page;
+  api.settings.player.scrollMode = scrollModeOf($("#scrollMode").value);
+  updateScrollOffsets();
+  api.updateSettings(); api.render();
+};
+$("#track").onchange = e => { api.renderTracks([api.score.tracks[Number(e.target.value)]]); setTimeout(applyVol, 400); };
+$("#search").oninput = renderList;
+
+$("#previewStudent").onclick = () => {
+  const on = document.body.classList.toggle("student-mode");
+  if (on) {
+    const bar = document.createElement("div");
+    bar.id = "exitPreviewBar";
+    bar.style.cssText = "background:#1D1D1F;color:#F5F5F7;padding:8px 16px;font-size:13px;display:flex;justify-content:space-between;align-items:center";
+    bar.innerHTML = `<span>👁️ 學生防呆視角預覽中（側邊欄與 Offset 已鎖定隱藏）</span><button style="padding:4px 12px;font-size:12px;background:rgba(255,255,255,0.16);color:#fff;border-radius:999px" onclick="document.body.classList.remove('student-mode');this.parentElement.remove()">返回老師模式</button>`;
+    document.body.prepend(bar);
+  }
+};
+
+$("#openShare").onclick = () => {
+  const isLocal = !currentSongObj || typeof currentSongObj.gp !== "string" || String(currentSongObj.mp3 || "").startsWith("blob:");
+  if (isLocal) {
+    alert("目前載入的是本機檔案，無法產生學生連結。\n\n請先將 GP 上傳至網站 songs 資料夾並以網站路徑載入後再分享。");
+    return;
+  }
+  const u = new URL(location.href);
+  u.searchParams.set("student", "1");
+  u.searchParams.set("offset", offset);
+  u.searchParams.delete("mode");
+  const ks = ["yt", "mp3", "synth"].filter(k => src[k]).join(",");
+  if (ks !== "yt,mp3,synth") u.searchParams.set("src", ks); else u.searchParams.delete("src");
+
+  const finalUrl = u.toString();
+  $("#shareUrlBox").value = finalUrl;
+  QRCode.toCanvas($("#qrCanvas"), finalUrl, { width: 220, margin: 1 }, err => {
+    if (err) console.error(err);
+  });
+  $("#shareModal").showModal();
+};
+$("#copyStudentUrl").onclick = () => {
+  navigator.clipboard.writeText($("#shareUrlBox").value).then(() => msg("已複製學生練習連結！"));
+};
+$("#downloadQr").onclick = () => {
+  const link = document.createElement("a");
+  link.download = (currentSongObj?.id || "drum-practice") + "-qr.png";
+  link.href = $("#qrCanvas").toDataURL("image/png");
+  link.click();
+};
+
+function handleAudioFile(file) {
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  audioEl.src = url;
+  audioEl.load();
+  if (currentSongObj) {
+    currentSongObj.mp3 = url;
+    currentSongObj.mp3Name = "🎵 " + file.name;
+  }
+  $("#audioLabel").textContent = "🎵 " + file.name;
+  setSources({ mp3: true }, true);
+}
+$("#inlineMp3").onchange = e => handleAudioFile(e.target.files[0]);
+
+if (matchMedia("(max-width:800px), (max-height:500px)").matches) $("#zoom").value = "0.7";
+
+const isLandCompact = () => matchMedia("(orientation:landscape) and (max-height:500px)").matches;
+const isCompactView = () => matchMedia("(max-width:800px), (max-height:500px)").matches;
+const splitKey = () => isLandCompact() ? "split_land" : isCompactView() ? "split_port" : "split_desk";
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+function applySplit(v) {
+  $("#top").style.width = ""; $("#vwrap").style.width = "";
+  if (v == null || isNaN(v)) return;
+  if (isLandCompact()) $("#top").style.width = v + "px";
+  else $("#vwrap").style.width = v + "px";
+}
+function splitFromPointer(e) {
+  if (isLandCompact()) {
+    const m = $("main").getBoundingClientRect();
+    return Math.max(140, Math.min(m.width - 180, e.clientX - m.left));
+  }
+  const t = $("#top").getBoundingClientRect();
+  const ctlH = isCompactView() ? $("#ctl").offsetHeight + 6 : 0;
+  const maxW = isCompactView() ? $("main").clientWidth - 16 : 960;
+  return Math.max(90, Math.min(maxW, (e.clientY - t.top - ctlH) * 16 / 9));
+}
+(function () {
+  const sp = $("#splitter"); let dragging = false, last = null, timer = null;
+  const rerender = () => { clearTimeout(timer); timer = setTimeout(() => { try { updateScrollOffsets(); api.render(); } catch (e) {} }, 150); };
+  sp.addEventListener("pointerdown", e => { dragging = true; sp.setPointerCapture(e.pointerId); sp.classList.add("on"); document.body.classList.add("dragging"); e.preventDefault(); });
+  sp.addEventListener("pointermove", e => { if (!dragging) return; last = splitFromPointer(e); applySplit(last); });
+  const end = () => { if (!dragging) return; dragging = false; sp.classList.remove("on"); document.body.classList.remove("dragging"); if (last != null) store.set(splitKey(), Math.round(last)); rerender(); };
+  sp.addEventListener("pointerup", end); sp.addEventListener("pointercancel", end);
+  sp.addEventListener("dblclick", () => { store.set(splitKey(), null); applySplit(null); rerender(); });
+  const reapply = () => { const v = store.get(splitKey()); applySplit(v == null ? null : Number(v)); };
+  window.addEventListener("resize", reapply); window.addEventListener("orientationchange", reapply);
+  reapply();
+})();
+
+setupTouchRangeSelection();
+syncChips();
+
+$("#bpr").onchange = e => { api.settings.display.barsPerRow = Number(e.target.value); api.updateSettings(); api.render(); };
+$("#scrollMode").onchange = e => { api.settings.player.scrollMode = scrollModeOf(e.target.value); api.updateSettings(); };
+const toRawGitHubUrl = p => {
+  if (!p) return "";
+  return p.replace(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/blob\//i, "https://raw.githubusercontent.com/$1/$2/");
+};
+$("#goSite").onclick = () => {
+  const g = toRawGitHubUrl($("#siteGp").value.trim()), m = toRawGitHubUrl($("#siteMp3").value.trim()), u = $("#urlYt").value.trim();
+  if (!g) return msg("請填「網站上的 GP 路徑」");
+  const params = { gp: g, offset: $("#offTry").value || 0, title: g.split("/").pop().replace(/\.[^.]+$/, "") };
+  if (u) params.yt = u;
+  if (m) params.mp3 = m;
+  const q = new URLSearchParams(params);
+  location.href = location.pathname + "?" + q.toString();
+};
+$("#goTry").onclick = () => {
+  const f = $("#fileGp").files[0], u = $("#urlYt").value.trim(), mp3 = $("#fileMp3").files[0];
+  if (!f) return msg("請先選擇 GP 檔");
+  if (!api) createApi();
+  const r = new FileReader();
+  r.onload = () => {
+    const mp3Url = mp3 ? URL.createObjectURL(mp3) : "";
+    loadSong({
+      title: f.name.replace(/\.[^.]+$/, ""),
+      gp: new Uint8Array(r.result),
+      yt: u,
+      mp3: mp3Url,
+      mp3Name: mp3 ? "🎵 " + mp3.name : "",
+      offset: $("#offTry").value
+    });
+  };
+  r.readAsArrayBuffer(f);
+};
+
+fetch("songs.json").then(r => r.json()).then(j => { songs = j; renderList(); route(); })
+  .catch(() => msg("讀不到 songs.json（請透過網站或本機伺服器開啟）"));
+</script>
+</body>
+</html>
